@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quest Command Center — Price Book</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F5F6F8; --surface:#FFFFFF; --ink:#1A1C20; --muted:#6B7280; --faint:#9AA0A8;
+    --line:#E8EAED; --line-soft:#EFF0F2;
+    --q:#ED4E0D; --q-tint:rgba(237,78,13,.10); --q-tint2:rgba(237,78,13,.16); --q-ink:#C23E08;
+    --green:#1F9D62; --green-tint:#E6F4ED; --amber:#C8841A; --amber-tint:#FBF1E0;
+    --c1:#BA7517; --c2:#378ADD; --c3:#7F77DD;
+    --radius:10px; --shadow:0 1px 2px rgba(16,20,28,.05),0 4px 14px rgba(16,20,28,.05);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:Inter,ui-sans-serif,system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;font-size:14px;line-height:1.45;display:flex;height:100vh;overflow:hidden}
+  .mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-feature-settings:"tnum" 1}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  input,select{font-family:inherit}
+  :focus-visible{outline:2px solid var(--q);outline-offset:2px;border-radius:4px}
+
+  /* ===== SIDEBAR ===== */
+  .rail{width:264px;flex:none;background:var(--surface);border-right:1px solid var(--line);height:100vh;display:flex;flex-direction:column;padding:14px 12px;overflow-y:auto;z-index:40}
+  .brand{display:flex;align-items:center;gap:10px;padding:2px 6px 12px}
+  .brandmark{width:30px;height:30px;border-radius:8px;background:var(--q);display:flex;align-items:center;justify-content:center;flex:none;color:#fff}
+  .brandmark svg{width:18px;height:18px}
+  .brandtext div:first-child{font-size:14.5px;font-weight:600}
+  .brandtext .bm{font-size:10px;color:var(--faint);letter-spacing:.06em}
+  .collapse{margin-left:auto;color:#B4BAC2;cursor:pointer}
+  .collapse svg{width:18px;height:18px}
+  .switch{display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;border-radius:8px;border:1px solid #E2E5E9;background:var(--surface);font-size:13px;color:var(--ink);cursor:pointer;margin-bottom:10px}
+  .switch:hover{background:#FAFAFA}
+  .switch .dots{display:flex;gap:3px}
+  .switch .dot{width:8px;height:8px;border-radius:50%}
+  .switch .chev{margin-left:auto;color:var(--faint)}
+  .switch .chev svg{width:15px;height:15px}
+  .search{position:relative;margin-bottom:10px}
+  .search svg{position:absolute;left:9px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--faint)}
+  .search input{width:100%;height:34px;padding-left:30px;font-size:12.5px;border:1px solid #E2E5E9;border-radius:8px;background:var(--bg);outline:none}
+  .search input:focus{border-color:var(--q);box-shadow:0 0 0 3px var(--q-tint)}
+  .seg{display:flex;gap:4px;background:#EDEFF2;border-radius:8px;padding:3px;margin-bottom:8px}
+  .seg div{flex:1;text-align:center;padding:6px 0;font-size:12.5px;border-radius:6px;cursor:pointer;color:var(--muted)}
+  .seg .on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(16,20,28,.06);border:1px solid #E2E5E9;font-weight:500}
+  .grp{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);padding:12px 8px 5px}
+  .item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;color:#3A3F47;font-size:13.5px;font-weight:500;cursor:pointer;position:relative}
+  .item:hover{background:#F4F5F7}
+  .item svg.ic{width:17px;height:17px;flex:none;color:#7A808A}
+  .item .badge{margin-left:auto;font-size:10.5px;font-weight:600;background:#EDEFF2;color:var(--muted);border-radius:20px;padding:1px 7px}
+  .item .chev{margin-left:auto;color:#B4BAC2;transition:.15s}
+  .item .chev svg{width:15px;height:15px}
+  .item.open .chev{transform:rotate(180deg)}
+  .item.active{background:var(--q-tint);color:var(--q-ink);font-weight:600}
+  .item.active svg.ic{color:var(--q)}
+  .subwrap{overflow:hidden;max-height:0;transition:max-height .2s ease}
+  .subwrap.open{max-height:340px}
+  .sub{display:flex;align-items:center;gap:9px;padding:7px 10px 7px 38px;border-radius:7px;font-size:12.5px;color:var(--muted);cursor:pointer}
+  .sub:hover{background:#F4F5F7;color:var(--ink)}
+  .sub .sct{margin-left:auto;font-size:10.5px;color:var(--faint)}
+  /* wayfinding pointer */
+  .point{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:7px;height:7px;border-radius:50%;background:var(--q);animation:ping 1.6s ease-in-out infinite}
+  @keyframes ping{0%,100%{box-shadow:0 0 0 0 rgba(237,78,13,.5)}50%{box-shadow:0 0 0 5px rgba(237,78,13,0)}}
+  .railfoot{margin-top:auto;padding-top:12px;border-top:1px solid var(--line);display:flex;align-items:center;gap:10px}
+  .railfoot .av{width:30px;height:30px;border-radius:50%;background:var(--q-tint);color:var(--q);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex:none}
+  .railfoot .nm{font-size:13px;font-weight:600;line-height:1.2}
+  .railfoot .rl{font-size:11px;color:var(--faint)}
+  .railfoot .gear{margin-left:auto;color:var(--faint);cursor:pointer}
+  .railfoot .gear svg{width:18px;height:18px}
+
+  /* ===== MAIN ===== */
+  .main{flex:1;overflow-y:auto;position:relative}
+  .topbar{position:sticky;top:0;z-index:8;background:rgba(245,246,248,.86);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:0 26px;height:50px;display:flex;align-items:center;gap:8px}
+  .hamb{display:none;color:var(--muted)}
+  .crumb{font-size:12.5px;color:var(--muted)}
+  .crumb b{color:var(--ink);font-weight:600}
+  .crumb svg{width:13px;height:13px;vertical-align:-2px;margin:0 1px;color:var(--faint)}
+  .wrap{padding:24px 26px 70px;max-width:1160px}
+  .view{display:none}.view.active{display:block;animation:fade .2s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  h1.title{font-size:23px;font-weight:700;letter-spacing:-.01em}
+  .sub-t{color:var(--muted);font-size:13.5px;margin-top:4px;max-width:600px}
+  .eyebrow{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);font-weight:600}
+
+  .btn{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;padding:8px 13px;border-radius:9px;transition:.13s;border:1px solid transparent}
+  .btn svg{width:15px;height:15px}
+  .btn-primary{background:var(--q);color:#fff}.btn-primary:hover{background:#D8470C}
+  .btn-ghost{background:var(--surface);color:var(--ink);border-color:#E2E5E9}.btn-ghost:hover{border-color:#CDD2D8}
+  .btn-sm{padding:6px 11px;font-size:12.5px}
+
+  /* stub */
+  .stub{margin-top:40px;text-align:center;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:54px 20px}
+  .stub .si{width:50px;height:50px;border-radius:13px;background:var(--bg);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;color:var(--faint)}
+  .stub .si svg{width:24px;height:24px}
+  .stub h3{font-size:16px;font-weight:600;color:var(--ink)}
+  .stub p{font-size:13px;margin-top:5px}
+
+  /* price book */
+  .head{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap}
+  .head .actions{margin-left:auto;display:flex;gap:9px;align-items:center}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:20px}
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+  .stat .k{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--faint);font-weight:600}
+  .stat .v{font-size:22px;font-weight:700;margin-top:5px}
+  .stat .v small{font-size:12px;font-weight:500;color:var(--muted)}
+  .stat.warn .v{color:var(--amber)}
+  .feeds{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:11px 15px;display:flex;align-items:center;gap:11px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+  .feeds>svg{width:16px;height:16px;color:var(--q);flex-shrink:0}
+  .feeds .chip{display:inline-flex;align-items:center;gap:5px;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:3px 9px;font-weight:600;color:var(--ink);font-size:12px}
+  .feeds .chip.ai{background:var(--q-tint);border-color:rgba(237,78,13,.25);color:var(--q-ink)}
+  .feeds .schema-btn{margin-left:auto;color:var(--q);font-weight:600;font-size:12.5px;text-decoration:underline;text-underline-offset:2px}
+  .tabs{display:flex;gap:2px;margin-top:22px;border-bottom:1px solid var(--line)}
+  .tab{padding:9px 4px;margin-right:22px;font-size:13.5px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+  .tab:hover{color:var(--ink)}.tab.active{color:var(--ink);border-bottom-color:var(--q)}
+  .tab .ct{font-size:11px;color:var(--faint);margin-left:5px;font-weight:600}
+  .toolbar{display:flex;gap:10px;align-items:center;margin-top:18px;flex-wrap:wrap}
+  .s2{flex:1;min-width:200px;max-width:340px;position:relative}
+  .s2 svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--faint)}
+  .s2 input{width:100%;padding:8px 12px 8px 33px;border:1px solid #E2E5E9;border-radius:9px;background:var(--surface);font-size:13px}
+  .s2 input:focus{outline:none;border-color:var(--q);box-shadow:0 0 0 3px var(--q-tint)}
+  .filters{display:flex;gap:6px;flex-wrap:wrap}
+  .fchip{font-size:12.5px;font-weight:500;padding:7px 12px;border-radius:8px;border:1px solid #E2E5E9;background:var(--surface);color:var(--muted)}
+  .fchip:hover{border-color:#CDD2D8;color:var(--ink)}.fchip.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-top:18px}
+  .vcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;text-align:left;transition:.14s;display:flex;flex-direction:column;gap:12px}
+  .vcard:hover{border-color:#D6DAE0;box-shadow:var(--shadow);transform:translateY(-1px)}
+  .vtop{display:flex;align-items:center;gap:11px}
+  .vlogo{width:42px;height:42px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:15px;flex-shrink:0}
+  .vcard h3{font-size:15px;font-weight:600}
+  .vtype{font-size:11.5px;color:var(--muted);font-weight:500;margin-top:1px}
+  .vbadge{font-size:10px;font-weight:600;padding:2px 7px;border-radius:6px;text-transform:uppercase;letter-spacing:.04em}
+  .vb-supply{background:var(--q-tint);color:var(--q-ink)}.vb-lumber{background:#EEF6E9;color:#3D7A1E}.vb-dist{background:#EAF1FB;color:#2C6BB0}.vb-manu{background:#F3EEF9;color:#6B3FA0}
+  .vmeta{display:flex;justify-content:space-between;border-top:1px solid var(--line-soft);padding-top:12px}
+  .vmeta .mk{font-size:11px;color:var(--faint);font-weight:500}
+  .vmeta .mv{font-size:14px;font-weight:600;margin-top:2px}
+  .sync{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--green);font-weight:600}
+  .sync.stale{color:var(--amber)}.sync svg{width:13px;height:13px}
+  .vcard.add{border-style:dashed;align-items:center;justify-content:center;color:var(--muted);font-weight:600;gap:8px;min-height:150px}
+  .vcard.add:hover{color:var(--q);border-color:var(--q)}.vcard.add svg{width:22px;height:22px}
+  .tablewrap{margin-top:18px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  table{width:100%;border-collapse:collapse}
+  thead th{text-align:left;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--faint);font-weight:600;padding:11px 16px;background:var(--bg);border-bottom:1px solid var(--line);white-space:nowrap}
+  th.num,td.num{text-align:right}
+  tbody td{padding:11px 16px;border-bottom:1px solid var(--line-soft);font-size:13px;vertical-align:middle}
+  tbody tr:last-child td{border-bottom:none}
+  tbody tr:hover{background:#FBFBFC}
+  tbody tr:hover .del{opacity:1}
+  .mat{font-weight:600}
+  .cat-tag{display:inline-block;font-size:11px;font-weight:500;color:var(--muted);background:var(--bg);border:1px solid var(--line);padding:2px 8px;border-radius:6px;white-space:nowrap}
+  .cost{font-weight:600;font-size:13.5px;cursor:text;padding:2px 4px;border-radius:5px}
+  .cost:hover{background:var(--q-tint)}
+  .costedit{width:84px;padding:4px 6px;border:1px solid var(--q);border-radius:6px;font-size:13px;text-align:right}
+  .best{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;color:var(--green);background:var(--green-tint);padding:2px 6px;border-radius:5px;margin-left:7px;text-transform:uppercase}
+  .best svg{width:10px;height:10px}
+  .vname{display:inline-flex;align-items:center;gap:7px}.vdot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+  .upd{font-size:12px;color:var(--muted)}.upd.stale{color:var(--amber);font-weight:600}
+  .del{opacity:0;width:26px;height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--faint);transition:.12s}
+  .del:hover{background:#FCE9E6;color:#C8341E}.del svg{width:15px;height:15px}
+  .emptyrow td{text-align:center;color:var(--muted);padding:40px;font-size:13px}
+  .detailbar{display:flex;align-items:center;gap:12px;margin-top:2px}
+  .back{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--muted)}
+  .back:hover{color:var(--ink)}.back svg{width:15px;height:15px}
+
+  /* modal + toast */
+  .scrim{position:fixed;inset:0;background:rgba(26,28,32,.42);backdrop-filter:blur(2px);display:none;align-items:center;justify-content:center;z-index:60;padding:20px}
+  .scrim.open{display:flex}
+  .modal{background:var(--surface);border-radius:14px;width:100%;max-width:520px;box-shadow:0 24px 60px rgba(16,20,28,.28);overflow:hidden;animation:pop .18s ease;max-height:90vh;overflow-y:auto}
+  @keyframes pop{from{opacity:0;transform:scale(.97) translateY(6px)}to{opacity:1;transform:none}}
+  .modal-head{padding:20px 22px 0;display:flex;align-items:flex-start;gap:12px}
+  .modal-head h3{font-size:18px;font-weight:700}.modal-head p{font-size:13px;color:var(--muted);margin-top:3px}
+  .modal-head .x{margin-left:auto;width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+  .modal-head .x:hover{background:var(--bg)}.modal-head .x svg{width:18px;height:18px}
+  .modal-body{padding:18px 22px 22px}
+  .drop{border:1.5px dashed #E2E5E9;border-radius:11px;padding:24px;text-align:center;background:var(--bg);transition:.14s;cursor:pointer}
+  .drop:hover{border-color:var(--q);background:var(--q-tint)}
+  .drop svg{width:28px;height:28px;color:var(--q);margin-bottom:8px}
+  .drop .big{font-weight:600;font-size:14px}.drop .small{font-size:12px;color:var(--muted);margin-top:3px}
+  .maplabel{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--faint);font-weight:600;margin:16px 0 6px}
+  .maprow{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin-top:7px;font-size:12.5px}
+  .maprow .from{background:var(--bg);border:1px solid var(--line);padding:6px 10px;border-radius:7px;font-weight:500}
+  .maprow .arr{color:var(--faint)}
+  .maprow .to{padding:6px 10px;border-radius:7px;font-weight:600;color:var(--q-ink);background:var(--q-tint)}
+  .field{margin-top:12px}.field.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .field label{font-size:12px;font-weight:600;color:var(--muted);display:block;margin-bottom:5px}
+  .field input,.field select{width:100%;padding:9px 11px;border:1px solid #E2E5E9;border-radius:8px;font-size:13px;background:var(--surface)}
+  .field input:focus,.field select:focus{outline:none;border-color:var(--q);box-shadow:0 0 0 3px var(--q-tint)}
+  .modal-foot{display:flex;gap:9px;justify-content:flex-end;margin-top:20px}
+  pre{background:#1A1C20;color:#E6E8EB;border-radius:10px;padding:16px;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.7;overflow-x:auto}
+  pre .key{color:#FF9E6B}pre .str{color:#9CDCAA}pre .num{color:#E5C07B}pre .cm{color:#6B7280}
+  .toast-wrap{position:fixed;bottom:20px;right:20px;z-index:80;display:flex;flex-direction:column;gap:8px}
+  .toast{background:var(--ink);color:#fff;padding:11px 15px;border-radius:10px;font-size:13px;font-weight:500;box-shadow:0 10px 30px rgba(0,0,0,.25);display:flex;align-items:center;gap:9px;animation:slidein .22s ease}
+  .toast svg{width:16px;height:16px;color:#5FD08C}
+  @keyframes slidein{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}
+
+  .scrim2{position:fixed;inset:0;background:rgba(0,0,0,.3);display:none;z-index:35}
+  @media(max-width:860px){
+    .rail{position:fixed;left:0;top:0;transform:translateX(-100%);transition:transform .2s ease;box-shadow:0 0 40px rgba(0,0,0,.15)}
+    body.nav-open .rail{transform:none}
+    body.nav-open .scrim2{display:block}
+    .hamb{display:flex}
+    .stats{grid-template-columns:repeat(2,1fr)}
+  }
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+  <!-- ===== SIDEBAR (your real shell) ===== -->
+  <nav class="rail">
+    <div class="brand">
+      <div class="brandmark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M14.5 9.5l-2 5-5 2 2-5 5-2z"/></svg></div>
+      <div class="brandtext"><div>Quest</div><div class="bm mono">command center</div></div>
+      <span class="collapse" title="Minimize"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></span>
+    </div>
+    <button class="switch"><span class="dots"><span class="dot" style="background:var(--c1)"></span><span class="dot" style="background:var(--c2)"></span><span class="dot" style="background:var(--c3)"></span></span>All companies<span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span></button>
+    <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg><input placeholder="Search or jump to…"></div>
+    <div class="seg"><div class="on">My work</div><div>Company</div></div>
+
+    <div class="grp">Work</div>
+    <div class="item" onclick="go('home')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Home</div>
+    <div class="item" onclick="go('tasks')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8M4 6h6M4 12h3M4 18h7"/></svg>My tasks</div>
+    <div class="item" onclick="go('inbox')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6L5.5 5z"/></svg>Inbox<span class="badge">3</span></div>
+
+    <div class="grp">Pipeline</div>
+    <div class="item" id="navContacts" onclick="toggleSub('contacts')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>Contacts<span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span></div>
+    <div class="subwrap" id="subContacts"><div class="sub" onclick="go('contacts')">Prospects<span class="sct">8</span></div><div class="sub" onclick="go('contacts')">Leads<span class="sct">5</span></div><div class="sub" onclick="go('contacts')">Nurturing<span class="sct">3</span></div></div>
+    <div class="item" id="navQuotes" onclick="toggleSub('quotes')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M6 12h12M9 18h6"/></svg>Quotes<span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></span></div>
+    <div class="subwrap" id="subQuotes"><div class="sub" onclick="go('quotes')">Underwriting<span class="sct">4</span></div><div class="sub" onclick="go('quotes')">Estimate Sent<span class="sct">3</span></div><div class="sub" onclick="go('quotes')">Negotiating<span class="sct">2</span></div><div class="sub" onclick="go('quotes')">Contract Sent<span class="sct">2</span></div><div class="sub" onclick="go('quotes')">Waiting to Sign<span class="sct">1</span></div><div class="sub" onclick="go('quotes')">Won<span class="sct">6</span></div></div>
+    <div class="item" onclick="go('jobs')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V9l5-4 5 4v12M9 13h2M9 17h2"/></svg>Jobs</div>
+
+    <div class="grp">Estimating</div>
+    <div class="item" onclick="go('estimator')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h2M14 10h2M8 14h2M14 14h2"/></svg>Estimator</div>
+    <div class="item" id="navPB" onclick="go('pricebook')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg>Price Book<span class="point" id="pbPoint"></span></div>
+    <div class="item" onclick="go('proposals')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h4"/></svg>Proposals</div>
+
+    <div class="grp">Insights</div>
+    <div class="item" onclick="go('reports')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18M8 15l3-4 3 2 4-6"/></svg>Reports</div>
+    <div class="item" onclick="go('people')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="7" r="3"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 3.5a4 4 0 0 1 0 7M21 21v-2a4 4 0 0 0-3-3.8"/></svg>People</div>
+
+    <div class="railfoot">
+      <div class="av">AM</div>
+      <div><div class="nm">Abraham M.</div><div class="rl">CEO · full access</div></div>
+      <span class="gear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+    </div>
+  </nav>
+  <div class="scrim2" onclick="document.body.classList.remove('nav-open')"></div>
+
+  <!-- ===== MAIN ===== -->
+  <main class="main">
+    <header class="topbar">
+      <button class="hamb" onclick="document.body.classList.toggle('nav-open')"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+      <div class="crumb" id="crumb"><b>Estimating</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg><b>Price Book</b></div>
+    </header>
+    <div class="wrap">
+
+      <!-- stubs for other screens -->
+      <section class="view" id="v-stub">
+        <div class="stub"><div class="si" id="stubIcon"></div><h3 id="stubTitle">Home</h3><p id="stubBlurb">This screen exists in your build — shown as a placeholder here so the Price Book has its real context.</p></div>
+      </section>
+
+      <!-- PRICE BOOK -->
+      <section class="view active" id="v-pricebook">
+        <div class="head">
+          <div><h1 class="title">Price Book</h1><div class="sub-t">Your vendor cost catalog. The Estimator and AI quote agent read live costs from here — keep it current and the numbers downstream take care of themselves.</div></div>
+          <div class="actions">
+            <button class="btn btn-ghost" onclick="openModal('vendorModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Add vendor</button>
+            <button class="btn btn-ghost" onclick="openMaterialModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Add material</button>
+            <button class="btn btn-primary" onclick="openModal('importModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Import prices</button>
+          </div>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="k">Vendors</div><div class="v" id="stVendors">5</div></div>
+          <div class="stat"><div class="k">Materials (SKUs)</div><div class="v" id="stSkus">26</div></div>
+          <div class="stat"><div class="k">Last import</div><div class="v">Jun 24 <small>· ABC</small></div></div>
+          <div class="stat warn"><div class="k">Prices &gt; 45 days</div><div class="v" id="stStale">3</div></div>
+        </div>
+        <div class="feeds">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg>
+          <span>Feeds</span><span class="chip">Estimator</span><span class="chip">Proposals</span><span class="chip ai">AI Quote Agent</span>
+          <button class="schema-btn" onclick="openModal('schemaModal')">How the agent reads this →</button>
+        </div>
+        <div class="tabs">
+          <button class="tab active" id="tabVendors" onclick="setTab('vendors')">Vendors<span class="ct" id="ctVendors">5</span></button>
+          <button class="tab" id="tabAll" onclick="setTab('all')">All materials<span class="ct" id="ctAll">26</span></button>
+        </div>
+        <div id="pbVendors"><div class="vgrid" id="vendorGrid"></div></div>
+        <div id="pbAll" style="display:none">
+          <div class="toolbar">
+            <div class="s2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg><input id="matSearch" placeholder="Search material or SKU…" oninput="renderTable()"></div>
+            <div class="filters" id="catFilters"></div>
+          </div>
+          <div class="tablewrap"><table><thead><tr><th>Material</th><th>Category</th><th>SKU</th><th>Unit</th><th class="num">Unit cost</th><th>Vendor</th><th>Updated</th><th></th></tr></thead><tbody id="matBody"></tbody></table></div>
+        </div>
+        <div id="pbDetail" style="display:none">
+          <div class="detailbar"><button class="back" onclick="setTab('vendors')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>All vendors</button></div>
+          <div class="head" style="margin-top:10px"><div style="display:flex;align-items:center;gap:13px"><div class="vlogo" id="dLogo" style="width:48px;height:48px"></div><div><h1 class="title" id="dName" style="font-size:21px"></h1><div class="sub-t" id="dType" style="margin-top:2px"></div></div></div><div class="actions"><button class="btn btn-primary" onclick="openModal('importModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Import to vendor</button></div></div>
+          <div class="tablewrap" style="margin-top:20px"><table><thead><tr><th>Material</th><th>Category</th><th>SKU</th><th>Unit</th><th class="num">Unit cost</th><th>Updated</th><th></th></tr></thead><tbody id="detailBody"></tbody></table></div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- MODALS -->
+  <div class="scrim" id="importModal"><div class="modal"><div class="modal-head"><div><h3>Import prices</h3><p>Drop a vendor price file. Columns map automatically — review and confirm.</p></div><button class="x" onclick="closeModal('importModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div><div class="modal-body"><div class="drop" onclick="runImport()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><div class="big">Drop a CSV, XLSX or vendor PDF</div><div class="small">Or click to simulate · the AI agent parses messy sheets too</div></div><div class="maplabel">Column mapping (auto-detected)</div><div class="maprow"><div class="from">"Item Description"</div><div class="arr">→</div><div class="to">Material name</div></div><div class="maprow"><div class="from">"Part #"</div><div class="arr">→</div><div class="to">SKU</div></div><div class="maprow"><div class="from">"UOM"</div><div class="arr">→</div><div class="to">Unit</div></div><div class="maprow"><div class="from">"Net Price"</div><div class="arr">→</div><div class="to">Unit cost</div></div><div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal('importModal')">Cancel</button><button class="btn btn-primary" onclick="runImport()">Import sample batch</button></div></div></div></div>
+
+  <div class="scrim" id="vendorModal"><div class="modal"><div class="modal-head"><div><h3>Add vendor</h3><p>A cost source — supply house, lumber yard or distributor.</p></div><button class="x" onclick="closeModal('vendorModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div><div class="modal-body"><div class="field"><label>Vendor name</label><input id="vName" placeholder="e.g. Roofers Supply of Phoenix"></div><div class="field"><label>Type</label><select id="vType"><option>Supply House</option><option>Lumber Yard</option><option>Distributor</option><option>Manufacturer</option></select></div><div class="field"><label>Account / rep (optional)</label><input placeholder="Account #, rep, branch…"></div><div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal('vendorModal')">Cancel</button><button class="btn btn-primary" onclick="addVendor()">Add vendor</button></div></div></div></div>
+
+  <div class="scrim" id="materialModal"><div class="modal"><div class="modal-head"><div><h3>Add material</h3><p>A single SKU and its cost at one vendor.</p></div><button class="x" onclick="closeModal('materialModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div><div class="modal-body"><div class="field"><label>Material name</label><input id="mName" placeholder="e.g. GAF Timberline HDZ Shingles"></div><div class="field row2"><div><label>Category</label><input id="mCat" list="catList" placeholder="Shingles"><datalist id="catList"></datalist></div><div><label>SKU</label><input id="mSku" placeholder="GAF-HDZ"></div></div><div class="field row2"><div><label>Unit</label><input id="mUnit" placeholder="square / roll / piece"></div><div><label>Unit cost ($)</label><input id="mCost" type="number" step="0.01" placeholder="118.90"></div></div><div class="field"><label>Vendor</label><select id="mVendor"></select></div><div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal('materialModal')">Cancel</button><button class="btn btn-primary" onclick="addMaterial()">Add material</button></div></div></div></div>
+
+  <div class="scrim" id="schemaModal"><div class="modal" style="max-width:560px"><div class="modal-head"><div><h3>How the AI agent reads this</h3><p>Every row exposes one clean object. The agent matches a takeoff line to the lowest-cost vendor; margin tiers turn cost into the quote.</p></div><button class="x" onclick="closeModal('schemaModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div><div class="modal-body"><pre><span class="cm">// one catalog entry — the agent's unit of truth</span>
+{
+  <span class="key">"material"</span>:   <span class="str">"GAF Timberline HDZ"</span>,
+  <span class="key">"category"</span>:   <span class="str">"Shingles"</span>,
+  <span class="key">"sku"</span>:        <span class="str">"GAF-HDZ"</span>,
+  <span class="key">"unit"</span>:       <span class="str">"square"</span>,
+  <span class="key">"unit_cost"</span>:  <span class="num">118.90</span>,    <span class="cm">// cost, never sell</span>
+  <span class="key">"vendor"</span>:     <span class="str">"ABC Supply"</span>,
+  <span class="key">"is_best"</span>:    <span class="num">true</span>,      <span class="cm">// lowest across vendors</span>
+  <span class="key">"updated_at"</span>: <span class="str">"2026-06-24"</span>,
+  <span class="key">"tenant_id"</span>:  <span class="str">"quest-hq"</span>  <span class="cm">// per workspace</span>
+}</pre><div class="modal-foot" style="margin-top:14px"><button class="btn btn-primary" onclick="closeModal('schemaModal')">Got it</button></div></div></div></div>
+
+  <div class="toast-wrap" id="toasts"></div>
+
+<script>
+let vendors=[
+ {id:'srs',name:'SRS Distribution',type:'Supply House',cls:'vb-supply',color:'#ED4E0D',sync:'2026-06-20'},
+ {id:'abc',name:'ABC Supply',type:'Supply House',cls:'vb-supply',color:'#C8341E',sync:'2026-06-24'},
+ {id:'beacon',name:'Beacon Building Products',type:'Supply House',cls:'vb-supply',color:'#16864A',sync:'2026-06-18'},
+ {id:'fox',name:'Foxworth-Galbraith',type:'Lumber Yard',cls:'vb-lumber',color:'#6B4A1E',sync:'2026-04-30'},
+ {id:'hd',name:'Home Depot Pro',type:'Distributor',cls:'vb-dist',color:'#E8731A',sync:'2026-05-02'},
+];
+let seq=0;
+let rows=[
+ ['GAF Timberline HDZ Shingles','Shingles','GAF-HDZ-CHRC','square',121.50,'srs','2026-06-20'],
+ ['GAF Timberline HDZ Shingles','Shingles','GAF-HDZ','square',118.90,'abc','2026-06-24'],
+ ['GAF Timberline HDZ Shingles','Shingles','TL-HDZ-26','square',124.00,'beacon','2026-06-18'],
+ ['GAF Seal-A-Ridge Cap','Shingles','GAF-SAR-25','bundle',44.25,'srs','2026-06-20'],
+ ['GAF Seal-A-Ridge Cap','Shingles','SAR-RIDGE','bundle',42.80,'beacon','2026-06-18'],
+ ['Synthetic Underlayment (10 sq)','Underlayment','UL-SYN10','roll',68.00,'srs','2026-06-20'],
+ ['Synthetic Underlayment (10 sq)','Underlayment','SYN-10SQ','roll',71.50,'abc','2026-06-24'],
+ ['Synthetic Underlayment (10 sq)','Underlayment','BEA-SYN','roll',66.75,'beacon','2026-06-18'],
+ ['Ice & Water Shield (2 sq)','Underlayment','IWS-2SQ','roll',92.00,'srs','2026-06-20'],
+ ['Ice & Water Shield (2 sq)','Underlayment','IW-SHIELD','roll',96.40,'abc','2026-06-24'],
+ ['Drip Edge 2"x2" 10ft','Flashing & Edge','DE-2210','piece',10.85,'srs','2026-06-20'],
+ ['Drip Edge 2"x2" 10ft','Flashing & Edge','DRIP-2X2','piece',9.95,'abc','2026-06-24'],
+ ['Step Flashing 4x4x8 (bdl 100)','Flashing & Edge','SF-448','bundle',28.50,'srs','2026-06-20'],
+ ['Step Flashing 4x4x8 (bdl 100)','Flashing & Edge','STEP-100','bundle',30.10,'abc','2026-06-24'],
+ ['Pipe Boot 1.5-3"','Flashing & Edge','PB-153','each',11.20,'srs','2026-06-20'],
+ ['Pipe Boot 1.5-3"','Flashing & Edge','BOOT-3','each',10.60,'abc','2026-06-24'],
+ ['Ridge Vent 4ft','Ventilation','RV-4FT','piece',12.40,'beacon','2026-06-18'],
+ ['Ridge Vent 4ft','Ventilation','RIDGEVENT','piece',13.10,'abc','2026-06-24'],
+ ['Coil Roofing Nails 1-1/4" (7200)','Fasteners','CN-114','box',58.00,'abc','2026-06-24'],
+ ['Coil Roofing Nails 1-1/4" (7200)','Fasteners','NAIL-COIL','box',61.50,'srs','2026-06-20'],
+ ['Roofing Cement (gallon)','Accessories','RC-GAL','each',17.50,'hd','2026-05-02'],
+ ['Roofing Cement (gallon)','Accessories','CEMENT-1G','each',19.20,'srs','2026-06-20'],
+ ['OSB Sheathing 7/16" 4x8','Lumber & Sheathing','OSB-716','sheet',27.40,'fox','2026-04-30'],
+ ['OSB Sheathing 7/16" 4x8','Lumber & Sheathing','OSB-PRO','sheet',29.95,'hd','2026-05-02'],
+ ['2x4x8 SPF Stud','Lumber & Sheathing','2X4-8SPF','piece',4.35,'fox','2026-04-30'],
+ ['2x4x8 SPF Stud','Lumber & Sheathing','LUM-248','piece',4.78,'hd','2026-05-02'],
+].map(r=>({id:++seq,material:r[0],category:r[1],sku:r[2],unit:r[3],cost:r[4],vendor:r[5],updated:r[6]}));
+
+const NOW=new Date('2026-06-27'),TODAY='2026-06-27';
+const isStale=d=>(NOW-new Date(d))/864e5>45;
+const fmtDate=d=>new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+const money=n=>Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+let bestByMat={},vById={},activeCat='All',currentVendor=null;
+function recompute(){bestByMat={};rows.forEach(r=>{if(!(r.material in bestByMat)||r.cost<bestByMat[r.material])bestByMat[r.material]=r.cost;});vById=Object.fromEntries(vendors.map(v=>[v.id,v]));}
+
+/* nav */
+const STUBS={home:['Home','Your KPI dashboard, pipeline chart, tasks and receivables.'],tasks:['My tasks','Everything assigned to you across all records.'],inbox:['Inbox','Activity stream and unread messages.'],contacts:['Contacts','Prospects, Leads and Nurturing — top of funnel.'],quotes:['Quotes','Underwriting through Won — bottom of funnel.'],jobs:['Jobs','Won quotes graduate here for production.'],estimator:['Estimator','Takeoff → cost (from Price Book) → margin → push to quote.'],proposals:['Proposals','Standard / Recommended two-option proposals.'],reports:['Reports','Conversion funnel and stage analytics.'],people:['People','Team roster and roles.']};
+function go(view){
+  document.body.classList.remove('nav-open');
+  document.querySelectorAll('.item').forEach(i=>i.classList.remove('active'));
+  document.querySelector('.main').scrollTop=0;
+  if(view==='pricebook'){
+    document.getElementById('v-pricebook').classList.add('active');
+    document.getElementById('v-stub').classList.remove('active');
+    document.getElementById('navPB').classList.add('active');
+    document.getElementById('pbPoint').style.display='none';
+    document.getElementById('crumb').innerHTML='<b>Estimating</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg><b>Price Book</b>';
+    return;
+  }
+  document.getElementById('v-pricebook').classList.remove('active');
+  document.getElementById('v-stub').classList.add('active');
+  const s=STUBS[view]||STUBS.home;
+  document.getElementById('stubTitle').textContent=s[0];
+  document.getElementById('stubBlurb').textContent=s[1]+' Shown as a placeholder here — the Price Book is the screen that\u2019s fully built in this preview.';
+  document.getElementById('crumb').innerHTML='<b>'+s[0]+'</b>';
+}
+function toggleSub(which){
+  const wrap=document.getElementById('sub'+which.charAt(0).toUpperCase()+which.slice(1));
+  const nav=document.getElementById('nav'+which.charAt(0).toUpperCase()+which.slice(1));
+  wrap.classList.toggle('open');nav.classList.toggle('open');
+}
+
+/* price book render */
+function renderStats(){document.getElementById('stVendors').textContent=vendors.length;document.getElementById('stSkus').textContent=rows.length;document.getElementById('stStale').textContent=rows.filter(r=>isStale(r.updated)).length;document.getElementById('ctVendors').textContent=vendors.length;document.getElementById('ctAll').textContent=rows.length;}
+function renderVendors(){
+  recompute();
+  document.getElementById('vendorGrid').innerHTML=vendors.map(v=>{
+    const count=rows.filter(r=>r.vendor===v.id).length;const ini=v.name.split(' ').slice(0,2).map(w=>w[0]).join('');const st=isStale(v.sync);
+    return `<button class="vcard" onclick="openVendor('${v.id}')"><div class="vtop"><div class="vlogo" style="background:${v.color}">${ini}</div><div style="flex:1"><h3>${v.name}</h3><div class="vtype">${v.type}</div></div><span class="vbadge ${v.cls}">${v.type.split(' ')[0]}</span></div><div class="vmeta"><div><div class="mk">Materials</div><div class="mv">${count}</div></div><div style="text-align:right"><div class="mk">Last synced</div><div class="sync ${st?'stale':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">${st?'<circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/>':'<path d="M20 6L9 17l-5-5"/>'}</svg>${fmtDate(v.sync)}</div></div></div></button>`;
+  }).join('')+`<button class="vcard add" onclick="openModal('vendorModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Add vendor</button>`;
+}
+const cats=()=>['All',...new Set(rows.map(r=>r.category))];
+function renderFilters(){document.getElementById('catFilters').innerHTML=cats().map(c=>`<button class="fchip ${c===activeCat?'active':''}" onclick="setCat('${c}')">${c}</button>`).join('');}
+function setCat(c){activeCat=c;renderFilters();renderTable();}
+function rowHtml(r,showVendor){
+  const v=vById[r.vendor];const best=r.cost===bestByMat[r.material];const st=isStale(r.updated);
+  const vcol=showVendor?`<td><span class="vname"><span class="vdot" style="background:${v.color}"></span>${v.name}</span></td>`:'';
+  return `<tr><td><div class="mat">${r.material}</div></td><td><span class="cat-tag">${r.category}</span></td><td class="mono" style="color:var(--muted);font-size:11.5px">${r.sku}</td><td class="mono" style="color:var(--muted);font-size:12px">${r.unit}</td><td class="num"><span class="mono cost" onclick="editCost(${r.id},this)">$${money(r.cost)}</span>${best?'<span class="best"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>best</span>':''}</td>${vcol}<td class="mono upd ${st?'stale':''}">${fmtDate(r.updated)}</td><td><button class="del" onclick="delRow(${r.id})" title="Remove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></td></tr>`;
+}
+function renderTable(){recompute();const q=(document.getElementById('matSearch').value||'').toLowerCase();const f=rows.filter(r=>(activeCat==='All'||r.category===activeCat)&&(!q||r.material.toLowerCase().includes(q)||r.sku.toLowerCase().includes(q)));document.getElementById('matBody').innerHTML=f.length?f.map(r=>rowHtml(r,true)).join(''):`<tr class="emptyrow"><td colspan="8">No materials match. Try another search, or import a vendor sheet.</td></tr>`;}
+function openVendor(id){currentVendor=id;recompute();const v=vById[id];document.getElementById('dLogo').textContent=v.name.split(' ').slice(0,2).map(w=>w[0]).join('');document.getElementById('dLogo').style.background=v.color;document.getElementById('dName').textContent=v.name;document.getElementById('dType').textContent=v.type+' · synced '+fmtDate(v.sync);const vr=rows.filter(r=>r.vendor===id);document.getElementById('detailBody').innerHTML=vr.length?vr.map(r=>rowHtml(r,false)).join(''):`<tr class="emptyrow"><td colspan="7">No materials yet. Import a sheet for this vendor.</td></tr>`;showPB('detail');}
+function showPB(which){document.getElementById('pbVendors').style.display=which==='vendors'?'block':'none';document.getElementById('pbAll').style.display=which==='all'?'block':'none';document.getElementById('pbDetail').style.display=which==='detail'?'block':'none';document.getElementById('tabVendors').classList.toggle('active',which==='vendors');document.getElementById('tabAll').classList.toggle('active',which==='all');}
+function setTab(t){if(t==='vendors'){renderVendors();showPB('vendors');}else{renderTable();showPB('all');}}
+
+/* mutations */
+function editCost(id,el){const r=rows.find(x=>x.id===id);if(!r)return;const inp=document.createElement('input');inp.className='costedit mono';inp.value=r.cost.toFixed(2);el.replaceWith(inp);inp.focus();inp.select();const commit=()=>{const n=parseFloat(inp.value);if(!isNaN(n)&&n>0){r.cost=n;r.updated=TODAY;toast('Price updated · '+r.material);}refresh();};inp.addEventListener('blur',commit);inp.addEventListener('keydown',e=>{if(e.key==='Enter')inp.blur();if(e.key==='Escape')refresh();});}
+function delRow(id){const r=rows.find(x=>x.id===id);rows=rows.filter(x=>x.id!==id);toast('Removed · '+(r?r.material:'item'));refresh();}
+function addVendor(){const name=document.getElementById('vName').value.trim();if(!name){toast('Enter a vendor name');return;}const type=document.getElementById('vType').value;const clsMap={'Supply House':'vb-supply','Lumber Yard':'vb-lumber','Distributor':'vb-dist','Manufacturer':'vb-manu'};const colors=['#D8470C','#A8431E','#1E7A52','#7A4FA0','#2C6BB0'];vendors.push({id:'v'+(++seq),name,type,cls:clsMap[type]||'vb-supply',color:colors[vendors.length%colors.length],sync:TODAY});document.getElementById('vName').value='';closeModal('vendorModal');toast('Vendor added · '+name);refresh();}
+function openMaterialModal(){document.getElementById('catList').innerHTML=[...new Set(rows.map(r=>r.category))].map(c=>`<option value="${c}">`).join('');document.getElementById('mVendor').innerHTML=vendors.map(v=>`<option value="${v.id}">${v.name}</option>`).join('');openModal('materialModal');}
+function addMaterial(){const name=document.getElementById('mName').value.trim();const cost=parseFloat(document.getElementById('mCost').value);if(!name||isNaN(cost)){toast('Need a name and a cost');return;}rows.push({id:++seq,material:name,category:document.getElementById('mCat').value.trim()||'Uncategorized',sku:document.getElementById('mSku').value.trim()||'—',unit:document.getElementById('mUnit').value.trim()||'each',cost,vendor:document.getElementById('mVendor').value,updated:TODAY});['mName','mCat','mSku','mUnit','mCost'].forEach(i=>document.getElementById(i).value='');closeModal('materialModal');toast('Material added · '+name);refresh();}
+function runImport(){const batch=[['Polyglass Self-Adhered (1.5 sq)','Underlayment','POLY-SA15','roll',88.40,'abc'],['Galvalume Valley Metal 10ft','Flashing & Edge','VM-GALV10','piece',16.75,'abc'],['GAF Cobra Ridge Vent 4ft','Ventilation','COBRA-4','piece',11.90,'abc'],['Plastic Cap Nails (3000)','Fasteners','PCN-3000','box',42.00,'abc']];batch.forEach(b=>rows.push({id:++seq,material:b[0],category:b[1],sku:b[2],unit:b[3],cost:b[4],vendor:b[5],updated:TODAY}));const abc=vendors.find(v=>v.id==='abc');if(abc)abc.sync=TODAY;closeModal('importModal');toast('Imported 4 rows · ABC Supply');refresh();}
+function refresh(){recompute();renderStats();const allVisible=document.getElementById('pbAll').style.display!=='none';const detVisible=document.getElementById('pbDetail').style.display!=='none';renderVendors();renderFilters();if(detVisible&&currentVendor)openVendor(currentVendor);else if(allVisible)renderTable();}
+
+/* modal + toast */
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.scrim').forEach(s=>s.addEventListener('click',e=>{if(e.target===s)s.classList.remove('open');}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.scrim.open').forEach(s=>s.classList.remove('open'));});
+function toast(msg){const t=document.createElement('div');t.className='toast';t.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>${msg}`;document.getElementById('toasts').appendChild(t);setTimeout(()=>{t.style.transition='.3s';t.style.opacity='0';t.style.transform='translateX(20px)';setTimeout(()=>t.remove(),300);},2600);}
+
+recompute();renderStats();renderVendors();renderFilters();renderTable();
+</script>
+</body>
+</html>
